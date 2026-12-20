@@ -1,155 +1,54 @@
 # punchline-first
 
-[![CI](https://github.com/nomuman/punchline-first/actions/workflows/ci.yml/badge.svg)](https://github.com/nomuman/punchline-first/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[日本語](README.ja.md) · [Installation](#install) · [Worked example](skills/punchline-first/assets/example.md)
 
-English | [日本語版 README](README.ja.md)
+A writing skill for proposals, reports and slide outlines. Start with the decision a reader needs to make. After drafting, compare what readers understood with what you meant.
 
-**An agent skill that makes AI slop structurally impossible.**
-Documents fail in one way: they are generated before their point is
-decided. This skill fixes the order — and then *scores* the result.
+## What changes in a draft
 
-## The problem
+Two example documents use the same fictional feature proposal. [The background-first version](examples/sample-doc-bad.md) lists three options. [The revised version](examples/sample-doc-good.md) asks the reader to approve option B first, explains why it costs less to build and identifies the retention question a four-week trial could answer.
 
-Managers drowning in AI-generated documents ("AI slop") use a simple
-triage. Send it back when any of these holds:
+The scorer takes the intended point and a set of reader responses. It never sees either draft. These four simulated responses per draft illustrate how a change in understanding shows up in the scores.
 
-1. The reviewer would need **10 or more fixes**
-2. The author **cannot explain** their own document
-3. The **direction is off** — it argues the wrong point
+| Example | Mean recall | Lowest recall | Mean conviction | Result |
+|---|---:|---:|---:|---|
+| [Background first](examples/reactions-bad.scores.json) | 0.583 | 0.493 | 2.19 | REVISE |
+| [Decision first](examples/reactions-good.scores.json) | 0.839 | 0.801 | 3.93 | PASS |
 
-Endless feedback loops on slop waste everyone's time. The fix is not
-better prompting for prettier prose. It is a process that makes a
-pointless document impossible to finish.
-
-## The one rule
-
-Every document has exactly **one punchline** — the single sentence the
-reader must walk away with. It is never dropped, never buried.
-
-**All details go to the supplement.** Caveats, background, data tables,
-edge cases: a clearly marked supplement (補足), not the main flow.
-The main text carries only what the punchline needs.
-
-## The workflow
-
-0. **Punchline gate** — one sentence, agreed before any drafting.
-   Can't write it? No document yet: bullets first, then an alignment
-   conversation if even bullets fail.
-1. **Bullets before prose** — decision wanted, conclusion, strongest
-   evidence with sources, out-of-scope. Approved before drafting.
-2. **Structure** — every section must serve the punchline; the
-   demotion test sends everything else to the supplement.
-3. **Draft** — conclusion first; punchline as title or first line.
-4. **Three anti-slop gates** — explainability, the ten-fix test,
-   direction (see the triage above, applied to yourself).
-5. **Scored reader loop** — synthetic readers + SSR scoring. Below.
-
-## The scored reader loop (SSR)
-
-Borrowed from [ssr-lab](https://github.com/nomuman/ssr-lab): instead of
-asking "is this document good?", give it to 3–5 synthetic reader
-personas. Each reads only the main text and writes a free-text
-**takeaway** and **reaction**. The scorer then measures:
-
-- **Recall** — cosine similarity between the reader's takeaway and the
-  punchline. Did the point land?
-- **Conviction** — an SSR score of the reaction against approval
-  anchors (Semantic Similarity Rating: free text → Likert via
-  embeddings, running locally).
-
-Gates: mean conviction ≥ 3.8, mean recall ≥ 0.70, min recall ≥ 0.55.
-Fail → fix the structure, not the wording, and re-run. Max 3 rounds.
-
-Real run, on this repo's own examples (4 readers each):
-
-| Document | Mean recall | Mean conviction | Verdict |
-| --- | --- | --- | --- |
-| Background-first draft (`examples/sample-doc-bad.md`) | 0.583 | 2.19 | REVISE |
-| Punchline-first draft (`examples/sample-doc-good.md`) | 0.839 | 3.92 | PASS |
-
-The budget-holder reader scored lowest even on the good draft (3.14 —
-"approvable, but show me the money figures next time"), which is
-exactly the kind of signal the loop exists to surface.
+**Recall** is the cosine similarity between a reader's takeaway and the intended point. **Conviction** estimates where the reaction falls among five sets of example responses. A high score can still conceal a factual error or disagreement. Read the responses and check the sources before relying on the draft.
 
 ## Install
 
-```
+```sh
 npx skills add nomuman/punchline-first
 ```
 
-or copy `skills/punchline-first/` into your agent's skills directory
-(Claude Code, Codex, Cursor, and other skills-compatible agents).
-The scorer runs locally with fastembed: no API key, and your documents
-never leave your machine.
+You can also copy [skills/punchline-first](skills/punchline-first) into your agent's skills directory. The [workflow](skills/punchline-first/SKILL.md) covers the decision, evidence, outline, draft and review. Keep any condition that could change the reader's decision in the main text.
 
-## Score a document yourself
+## Reproduce the scores
 
-```
-# 1. Write reactions.json: punchline + readers (takeaway + reaction)
-# 2. Score it
-uv run --with fastembed --with numpy \
+From the repository root, with [uv](https://docs.astral.sh/uv/) installed, run the following command. The first run downloads the multilingual embedding model. The scorer then computes the embeddings locally.
+
+```sh
+uv run --python 3.11 --with fastembed==0.10.0 \
   python skills/punchline-first/scripts/score_document.py \
-  examples/reactions-good.json --lang ja
+  examples/reactions-good.json --lang ja --output result.scores.json
 ```
 
-Anchors ship in Japanese and English, in two flavours matched to what
-the document asks of its reader: `approval_*` for decision documents
-(default) and `understanding_*` for explanatory ones
-(`--anchors understanding`).
+Use [the input example](examples/reactions-good.json) for the JSON format. Each reader needs a `persona`, a `takeaway` and a `reaction`. Without `--output` the script replaces the adjacent `*.scores.json` file. The output includes the reader labels. Use role names if you plan to share it.
 
-## Design notes — what we borrowed from popular skills
+| Option | Default | Purpose |
+|---|---|---|
+| `--lang` | `ja` | Select Japanese or English (`en`) anchors. |
+| `--anchors` | `approval` | Use `understanding` for an explanation. |
+| `--pass-conviction` | 3.8 | Minimum mean conviction on a 1–5 scale. |
+| `--pass-recall` | 0.70 | Minimum mean recall. |
+| `--pass-min-recall` | 0.55 | Minimum recall for every reader. |
 
-- **Staged workflow with a reader test** — from Anthropic's
-  `doc-coauthoring` (context → structure → reader test). We made the
-  reader test *scored* instead of impressionistic.
-- **A rubric you can fail** — from `stop-slop`'s scoring idea: our
-  three gates and the SSR thresholds are pass/fail, not vibes.
-- **A named anti-pattern list** — from `humanizer`'s pattern approach:
-  slop signals are enumerated in the skill so the agent can check
-  against them.
-- **Process before production** — from `superpowers`
-  (brainstorming / writing-plans): settle the design before generating
-  the artefact.
-- **An anti-AI-default design gate** — from `frontend-slides`
-  (32.7K stars; curated styles against generic AI aesthetics),
-  `hallmark` (~46.5K stars; names the cream background + eyebrow
-  label + card look as the tell), and Anthropic's `frontend-design`
-  (commit to the subject's own direction; even flags the terracotta
-  clay accent as a tell). Our skill applies the same thinking to
-  slides: declare the design from the subject, blocklist the
-  defaults, and run a swap-the-name delivery check.
-- **The manager's triage** — the 10-fix / can't-explain / wrong-direction
-  rules circulating among managers reviewing AI documents, turned into
-  self-checks for the author.
-- **Deck content checks** (0.4.0) — title–chart agreement, say it
-  once, reuse the deck's framework, same level same form — from
-  @fujikururi's 「スライドの『AIっぽさ』図解」
-  (https://x.com/fujikururi/status/2124647602448982268). The visual
-  deck-level checks from the same source live in the companion
-  skill design-urawaza.
+The scorer compares unrounded values with all three thresholds. Exit codes are `0` for PASS, `1` for REVISE and `2` for invalid input. Run `python3 -m unittest discover -s tests` to check the fixtures, input validation and threshold boundaries without downloading a model.
 
-## Repository layout
+## Sources and scope
 
-```
-skills/punchline-first/
-  SKILL.md          the workflow (the skill itself)
-  scripts/          score_document.py — the SSR reader-loop scorer
-  anchors/          approval anchors, Japanese + English
-  assets/           a worked before/after example
-examples/           sample documents + reader reactions + their scores
-tests/              dataset/anchor validation
-```
+The scoring approach builds on [ssr-lab](https://github.com/nomuman/ssr-lab). The workflow draws on `doc-coauthoring`, `stop-slop`, `humanizer` and `superpowers`. The slide checks draw on `frontend-slides`, `hallmark`, `frontend-design` and the references in the skill. Simulated responses help identify passages to revisit. Use real readers to assess whether the proposal works for its audience.
 
-## Limitations
-
-- Synthetic readers are a smoke test. For a high-stakes document they
-  complement — never replace — a real reader.
-- SSR scores compress at both ends; the gates are relative signals
-  that a document has a structural problem, not absolute grades.
-- The workflow cannot supply a point you do not have. If the punchline
-  gate fails, the honest output is "talk first", and the skill says so.
-
-## License
-
-MIT
+[MIT License](LICENSE)

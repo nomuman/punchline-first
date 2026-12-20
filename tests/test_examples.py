@@ -31,10 +31,11 @@ class TestExamples(unittest.TestCase):
                 self.assertTrue(r["persona"] and r["takeaway"] and r["reaction"], path)
 
     def test_scores_match_verdicts(self):
-        bad = json.load(open(os.path.join(ROOT, "examples/reactions-bad.scores.json"),
-                             encoding="utf-8"))
-        good = json.load(open(os.path.join(ROOT, "examples/reactions-good.scores.json"),
-                              encoding="utf-8"))
+        examples = os.path.join(ROOT, "examples")
+        with open(os.path.join(examples, "reactions-bad.scores.json"), encoding="utf-8") as f:
+            bad = json.load(f)
+        with open(os.path.join(examples, "reactions-good.scores.json"), encoding="utf-8") as f:
+            good = json.load(f)
         self.assertFalse(bad["pass"])
         self.assertTrue(good["pass"])
         self.assertGreater(good["mean_conviction"], bad["mean_conviction"])
