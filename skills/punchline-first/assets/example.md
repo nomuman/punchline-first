@@ -1,43 +1,22 @@
-# Worked example: the same request, with and without this skill
+# Choosing a first development trial
 
-## Request
+This is a fictional proposal. The request was 「新機能の検討状況を資料にまとめて」.
 
-「新機能の検討状況を資料にまとめて」 (Summarize the state of the
-new-feature discussion as a document.)
+## Original opening
 
-## Without the skill (slop)
+「新機能の候補としてA案、B案、C案を検討しています。以下、各案の概要を説明します。」
 
-A five-section document appears: background of the feature area, market
-overview, three candidate features described at equal length, a
-technology note, and "next steps: continue discussion". Nothing is
-ranked, the ask is nowhere, and the reviewer must ask what the document
-wants. Review fixes: well over ten.
+A reader can identify the topic. The opening gives them no way to tell whether to choose a feature, approve a trial or comment on the criteria.
 
-## With the skill
+## Revised opening
 
-**Step 0 — punchline (agreed first):**
-「候補3案のうち、B案の先行開発を承認いただきたい。決め手は工数が
-A案の半分で、検証したい仮説が一番大きいこと」
+「B案の先行開発をご承認ください。開発チームの見積もりでは、A案の半分の工数で継続率への影響を確かめられます。4週間後に初期データを報告します。」
 
-**Step 1 — bullets:**
-- Decision wanted: approve starting B first
-- Conclusion: B > A > C for a first build
-- Evidence: effort estimate (B = 0.5× A, source: dev team estimate
-  2026-11-20); hypothesis size (B tests the retention question the
-  team has open); C is blocked on an external API decision
-- Out of scope: pricing, launch timing
+## What stays in the main text
 
-**Step 2 — structure:**
-1. Punchline (title + first line)
-2. Why B first (the two evidence points)
-3. What approving means (scope, first milestone)
-- Supplement: full comparison table of A/B/C, market background,
-  technology notes, risks and mitigations
+- The approval covers the core feature. Pricing and launch dates are out of scope.
+- The development team supplied the effort estimate. The retention effect remains a hypothesis.
+- C depends on an external API decision. If that changes before work starts, revisit the comparison.
+- The four-week report will inform whether to continue the trial.
 
-**Step 4 — gates:** every paragraph explainable by the author; a
-reviewer's plausible fixes are wording-level, not structural; every
-section argues for B-first or supports the decision.
-
-The main text fits on one page. Everything else is in the supplement,
-where a challenger can find it — and a decider never has to wade
-through it.
+The supplement contains the full estimates, the retention metric definition and the technical notes.

@@ -1,219 +1,65 @@
 ---
 name: punchline-first
-description: "Write documents that cannot become AI slop. Use whenever drafting or revising a document, proposal, report, spec, slide outline, or business summary for a human reader — especially when the user asks for a document without first stating its point. Enforces one workflow: fix the punchline before any drafting, build the body only to support it, demote every detail to a supplement, pass three anti-slop gates, and finish with a scored reader loop (SSR) that must clear its thresholds before delivery."
+description: "Draft or revise proposals, reports, specifications and slide outlines around the decision a reader needs to make. Compare reader takeaways and reactions with that decision using an optional local scoring script."
 ---
 
-# Punchline-First Writing
+# Punchline-first writing
 
-A document fails in one way: it was generated before its point was decided.
-This skill fixes the order. **No punchline, no document.**
+## 1. Identify the decision
 
-## The one rule
+Write one sentence naming the reader, the decision or finding, and the strongest reason. For example, “Approve a four-week trial of option B because it tests the retention hypothesis at half the estimated development effort of A.”
 
-Every document has exactly **one punchline**: the single sentence the
-reader must walk away with — what you want decided, approved, or
-understood. It is never dropped, never buried, and never diluted.
-**All details go to the supplement** (補足): caveats, background, data
-tables, edge cases, and process notes live in a clearly marked
-supplement or appendix, not in the main flow.
+Use the user's brief when it already answers these questions. If two plausible interpretations would lead to different recommendations, resolve that difference before drafting. For an exploratory request, give the user an outline of what is known and what needs a decision.
 
-If the punchline cannot be written in one sentence, the document is not
-ready to draft. Stop and align first (see Step 0).
+## 2. Establish the evidence
 
-## Workflow
+Record the main conclusion, the two to four facts that support it, their sources and what remains uncertain. Label estimates and hypothetical examples. Leave an unsupported number out. If a missing fact could reverse the recommendation, identify it next to the recommendation.
 
-### Step 0 — Punchline gate
+For a request to review the outline first, pause after the bullets. Otherwise use them to draft the document.
 
-Write the punchline in one sentence, in this shape:
+## 3. Draft from the reader's question
 
-> [Reader] should [decide / approve / understand] [what], because
-> [the one strongest reason].
+Put the decision or finding in the title or opening sentence. Explain why it matters to this reader, the likely cost or consequence, and what happens next. Keep material risks, dependencies and competing explanations visible. Move supporting tables, detailed calculations and background into a labelled supplement.
 
-Show it to the user and get agreement before anything else. If the user
-cannot settle the punchline, do not draft: fall back to a bullet list of
-what the document must contain, and if even that fails, recommend an
-alignment conversation instead of a document. Generating text to "see
-how it feels" is how slop is born.
+| Document | Example opening |
+|---|---|
+| Decision | B案の先行開発をご承認ください。A案の半分の工数で、継続率への影響を確かめられる見込みです。 |
+| Report | 先週の試験で、登録後に確認メールが届かない事例を再現しました。 |
+| Status | 納品日の確定には、金曜日までに部品の代替案を選ぶ必要があります。 |
 
-### Step 1 — Bullets before prose
+See [the worked example](assets/example.md) for a draft outline.
 
-List, as bullets only:
+## 4. Review the argument
 
-- The decision or understanding the document must produce
-- The conclusion
-- The 2–4 strongest pieces of evidence (each with its source)
-- What is explicitly out of scope
+- Can the author explain each claim and show where the supporting number came from?
+- Does the body answer the question in the opening sentence? If another decision appears near the end, decide whether it needs its own document.
+- If a reviewer would need ten or more corrections, revisit the outline before making individual edits. This count is a drafting heuristic.
+- Check the most consequential counterargument. Tell the reader which facts would change the recommendation.
 
-The user approves the bullets. Bullets are cheap to fix; prose is not.
+## 5. Check what readers took away
 
-### Step 2 — Structure that serves the punchline
+When a reader test is useful, choose three to five roles in the audience. Give each reader only the main text. Ask “What are you being asked to decide or understand?” and “How would you respond, and why?” Keep the intended answer hidden until responses are recorded. Label simulated reactions and separate them from feedback from real people.
 
-Build the outline so every section exists to support the punchline.
-Apply the demotion test to every candidate section or paragraph:
+Use role labels in place of personal names. Save the intended sentence in `punchline` and each response in `readers` with `persona`, `takeaway` and `reaction` strings. Run from this skill's directory if scoring was requested.
 
-- Does the reader need this to accept the punchline? → main text
-- Is it needed only if challenged? → supplement
-- Is it background, history, or completeness for its own sake? →
-  supplement, or cut
+```sh
+uv run --python 3.11 --with fastembed==0.10.0 \
+  python scripts/score_document.py reactions.json --lang ja --output result.scores.json
+```
 
-The punchline itself appears as the title or the first line. Conclusion
-first, always.
+Choose `--lang en` for English. The default `--anchors approval` compares reactions to approval examples. Use `--anchors understanding` for explanations. The first run downloads an embedding model. If it is unavailable, report what you could check from the responses and leave the scores unreported.
 
-### Step 3 — Draft
+The default PASS requires mean conviction of at least 3.8, mean recall of at least 0.70 and every reader's recall of at least 0.55. Scores are compared before rounding. Exit code 1 means REVISE. Exit code 2 indicates an input or setup problem.
 
-Write the body from the approved bullets, in the approved structure.
-Keep the main text to what the demotion test passed. Write the
-supplement after the main text, and label it plainly (補足).
+Read the weakest response. If readers missed the decision, move it forward. If they understood and disagreed, investigate the objection. Similar phrasing can hide disagreement. Stop after three rounds or earlier if the evidence runs out. Record unresolved concerns even if the scores pass.
 
-### Step 4 — Three anti-slop gates (all must pass before delivery)
+## Slides and visuals
 
-1. **Explainability**: the author (or the user) can explain every
-   paragraph in their own words, out loud, without reading it. Any
-   paragraph nobody can explain gets rewritten or cut.
-2. **Ten-fix test**: would a reviewer plausibly need 10 or more fixes?
-   If yes, the draft is not ready — return to Step 1, not to polishing.
-3. **Direction**: every section points at the punchline. A section that
-   argues a different document's point is cut or moved to the
-   supplement.
+Use the audience's reading context, the subject and any supplied brand guidelines to choose type, colours and layout. Each chart should make the claim in the title easy to check.
 
-Also check: facts and opinions are distinguishable; every number has a
-source; no section exists only because "documents usually have one".
+1. Reconcile totals, labels, date ranges and units with the source. Keep qualifications next to the number they affect.
+2. Let the title state the finding, the chart show the evidence and the caption identify the source and scope.
+3. Reuse group names across the deck so that readers can trace an action back to the finding that prompted it. Use a timeline when the sequence matters.
+4. Review the slide at presentation size. Remove decorative icons, labels and repeated cards that compete with the evidence.
 
-### Step 5 — Scored reader loop (SSR)
-
-Do not ship on a feeling. Score the document with synthetic readers,
-the way SSR scores purchase intent:
-
-1. Create 3–5 reader personas matching the real audience (the decider,
-   a sceptic, an implementer, a budget holder).
-2. Each reader reads **only the main text** and writes, in free text:
-   their takeaway ("what this document wants, in my words") and their
-   reaction (would they approve / accept it, and why).
-3. Run the scorer:
-
-   ```
-   uv run --with fastembed --with numpy \
-     python scripts/score_document.py reactions.json --lang ja
-   ```
-
-   It reports, per reader: **recall** (cosine similarity between the
-   takeaway and the punchline — did the point land?) and **conviction**
-   (an SSR score of the reaction against anchors). Pick the anchors
-   that match what the document asks of its reader: `--anchors approval`
-   (default) for decision documents, `--anchors understanding` for
-   explanatory ones. For explanatory documents recall is the primary
-   gate; a conviction around 3 there means "understood, with open
-   questions" — read the reactions before grinding more rounds.
-4. Gates (defaults): mean conviction ≥ 3.8, mean recall ≥ 0.70, and
-   min recall ≥ 0.55. If the verdict is REVISE, fix the **structure
-   and bullets** (Steps 1–2), never just the wording, and re-run with
-   fresh readers. At most 3 rounds; if the score plateaus, report the
-   plateau honestly instead of grinding.
-
-Synthetic readers are a smoke test, not a substitute for a real reader
-on a high-stakes document — the same caveat SSR carries. Scores
-compress at both ends, so treat the gates as relative: a document that
-cannot pass them has a structural problem, whatever its prose quality.
-
-## Design gate — no AI-default look (slides and visuals)
-
-A document's design is also an argument. The moment a deck *looks*
-AI-generated, the reader discounts the content — the visual equivalent
-of slop. The model's defaults are a statistical average, not a design
-decision, and they are recognisable on sight.
-
-Before building any slide or visual, declare three things in writing:
-(1) the subject's own world (its brand, product, physical context),
-(2) one committed design direction in a single line, and (3) a palette
-and typefaces with roles, each traceable to (1). If a choice cannot be
-traced to the subject, it is a default — replace it.
-
-**The AI-default look — never ship these unless the brief demands them:**
-
-- Cream / beige background with a terracotta-orange accent (the
-  current house default of AI tools, the clay family around #D97757)
-- Purple or blue gradients on white
-- A small-caps "eyebrow" label above every heading
-- Rows of identical rounded cards with soft shadows; cards inside cards
-- A coloured accent stripe down the side of every slide or card
-- Inter / Roboto / system fonts as the only typeface; everything
-  centred; 01/02/03 numbering on content that is not a sequence;
-  emoji used as icons
-
-**Instead:**
-
-- Typography with a point of view: a display face chosen for the
-  subject, paired with a quiet body face
-- One dominant colour with a sharp accent, not an evenly timid palette
-- At least one layout that breaks the grid — scale, overlap, asymmetry,
-  or deliberate density
-- Texture and detail taken from the subject itself (for a notebook
-  product: ruled lines, date stamps, the physical page), never generic
-  "warm paper" atmosphere
-
-**Delivery check:** if the subject's name were swapped for another
-product's, would the design work unchanged? If yes, it is a template.
-Return to the design decision, not to decoration.
-
-(The user's or brand's explicit brief always wins over this list —
-including when it asks for one of the looks above.)
-
-## Deck content checks (slides)
-
-The design gate covers how a deck looks; these four checks cover
-what its pages say. Run them on any slide deck before delivery —
-each one names a way generated decks quietly contradict themselves.
-
-1. **Title–chart agreement.** If the title states a number or a
-   total, the chart must draw it — a breakdown under a "total"
-   title makes the reader do the addition (draw the stacked bar
-   and label the total). Title and chart telling different stories
-   is the single most common slide defect.
-2. **Say it once.** A big number, its heading, and its caption
-   must not restate the same claim three times. State the claim —
-   number included — in one sentence; the caption then carries
-   only what the sentence doesn't: source, scope, caveat.
-3. **Reuse the deck's framework.** A list or table inherits the
-   grouping the deck already established (if page 3 framed the
-   plan as three pillars, page 6's action list is grouped by those
-   pillars — not dumped as a raw table with a new taxonomy).
-   Dates and schedules are drawn as a timeline, not repeated as a
-   text column on every page.
-4. **Same level, same form.** Items at the same level share one
-   grammatical form — all verb endings, or all noun phrases.
-   Mixed endings （〜の導入 / 〜を策定する / 〜プログラム) read as
-   unedited even when every item is individually fine.
-
-The visual side of deck-level discipline — background consistency,
-colour roles, accent discipline, page pacing — lives in the
-companion skill **design-urawaza** (Part 3). The split is
-deliberate: this skill owns what pages say, that one owns how
-they look.
-
-(Checks distilled from @fujikururi, 「スライドの『AIっぽさ』図解」,
-2026 — https://x.com/fujikururi/status/2124647602448982268)
-
-## Punchline patterns (Japanese business documents)
-
-- Decision: 「Xを承認いただきたい。理由はYで、見送るとZが起きる」
-- Report: 「結論、Aは失敗した。原因はB。再発防止はCまでやる」
-- Proposal: 「AではなくBを推す。決め手はC、コストはD」
-- Status: 「予定通りではない。遅れはE、回復策はF、判断が要るのはG」
-
-## Anti-patterns (slop signals)
-
-- Opens with background or history instead of the conclusion
-- Comprehensive coverage with no ranking ("網羅したが結論がない")
-- Sections at different temperatures — one detailed, one hand-waved
-- Numbers without sources; adjectives doing the work of evidence
-- The real ask appears for the first time on the last page
-- A supplement's content promoted into the main text "just in case"
-
-## Notes for the agent
-
-- Enforce the order even when the user asks to "just draft it": return
-  the punchline and bullets first — that *is* the fastest route.
-- The user's corrections to the punchline outrank everything else in
-  this skill.
-- Keep the main text short on purpose. Length is not thoroughness;
-  the supplement is where thoroughness lives.
+For optical alignment examples see [design-urawaza](https://github.com/nomuman/design-urawaza). Slide review also draws on [@fujikururi, スライドの「AIっぽさ」図解](https://x.com/fujikururi/status/2124647602448982268).
