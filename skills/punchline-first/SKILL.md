@@ -33,7 +33,7 @@ See [the worked example](assets/example.md) for a draft outline.
 
 - Can the author explain each claim and show where the supporting number came from?
 - Does the body answer the question in the opening sentence? If another decision appears near the end, decide whether it needs its own document.
-- If a reviewer would need ten or more corrections, revisit the outline before making individual edits. This count is a drafting heuristic.
+- If several comments point to the same missing decision or comparison, fix the outline before editing sentences.
 - Check the most consequential counterargument. Tell the reader which facts would change the recommendation.
 
 ## 5. Check what readers took away
@@ -46,6 +46,8 @@ Use role labels in place of personal names. Save the intended sentence in `punch
 uv run --python 3.11 --with fastembed==0.10.0 \
   python scripts/score_document.py reactions.json --lang ja --output result.scores.json
 ```
+
+To revisit scores offline, run `python scripts/score_document.py result.scores.json --review` with the thresholds you used before. Read the original responses at the listed positions. Console numbers start at 1. Keep real names out of the labels saved in score files.
 
 Use `--check` without `--output` for a local input check. It skips scoring and leaves existing files untouched. Each `Below target` line in a scored run identifies one missed threshold.
 

@@ -6,9 +6,11 @@
 
 ## 同じ提案を二通りに書く
 
-[背景から始める案](examples/sample-doc-bad.md) は、候補の機能を3つ並べて検討状況を説明します。[判断事項から始める案](examples/sample-doc-good.md) は、冒頭で「B案の先行開発を承認いただきたい」と依頼します。続けて、工数がA案の半分という見積もりと、4週間で継続率への影響を確かめる計画を示します。
+[背景から始める案](examples/sample-doc-bad.md) は、候補の機能を3つ並べて検討状況を説明します。[判断事項から始める案](examples/sample-doc-good.md) は、冒頭で「B案の先行開発をご承認ください」と依頼します。続けて、工数がA案の半分という見積もりと、4週間で継続率への影響を確かめる計画を示します。
 
-この例は架空の企画です。採点するのは、書き手が決めた一文と、各案について作った4人分の模擬回答です。採点スクリプトは資料本文を読みません。
+[読み手ごとの比較画面](examples/readers.html)をダウンロードし、ブラウザで開いてください。「財務」では、承認の依頼は伝わっても、費用の見積もりが足りないことが分かります。通信は不要です。
+
+架空の企画に4人分の模擬回答を用意しました。採点には書き手の一文と模擬回答を使います。本文は読みません。2案では情報量も変えているので、書く順番だけの効果は分かりません。
 
 | 例 | 要点の平均類似度 | 最低類似度 | 納得度の平均 | 判定 |
 |---|---:|---:|---:|---|
@@ -27,7 +29,13 @@ npx skills add nomuman/punchline-first
 
 ## 採点を試す
 
-入力だけを確認するならPython 3.10以上で次のコマンドを実行します。モデルの取得もファイルの書き込みもありません。
+保存した点数を見直すには、Python 3.10以上で次のコマンドを実行します。読み手は入力順の番号で表示します。`Lowest recall` なら要点の言い直し、`Lowest conviction` ならその人の反応を読み返してください。
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.scores.json --review
+```
+
+`--review` は保存済みの各行から判定を計算し直します。自分の下限値を指定していた場合はもう一度指定してください。新しい回答の形式だけを調べるには `--check` を使います。どちらもモデルの取得やファイルの書き込みはありません。
 
 ```sh
 python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.json --check
@@ -43,7 +51,7 @@ uv run --python 3.11 --with fastembed==0.10.0 \
 
 `REVISE` の場合、`Below target` の行に基準を下回った項目、実測値、下限が並びます。
 
-[入力例](examples/reactions-good.json) の `punchline` に書き手の一文を入れます。`readers` には、役割 `persona`、要点の言い直し `takeaway`、反応 `reaction` を1人ずつ記入します。出力に役割名が残るため、公開時は個人名を避けてください。`--output` を省略すると入力と同じ場所の `*.scores.json` を置き換えます。
+[入力例](examples/reactions-good.json) の `punchline` に書き手の一文を入れます。`readers` には、役割 `persona`、要点の言い直し `takeaway`、反応 `reaction` を1人ずつ記入します。保存先のJSONに役割名が残るため、公開時は個人名を避けてください。`--output` を省略すると入力と同じ場所の `*.scores.json` を置き換えます。
 
 | 引数 | 初期値 | 意味 |
 |---|---|---|

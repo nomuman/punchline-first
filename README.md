@@ -6,9 +6,11 @@ A writing skill for proposals, reports and slide outlines. Start with the decisi
 
 ## What changes in a draft
 
-Two example documents use the same fictional feature proposal. [The background-first version](examples/sample-doc-bad.md) lists three options. [The revised version](examples/sample-doc-good.md) asks the reader to approve option B first, explains why it costs less to build and identifies the retention question a four-week trial could answer.
+Two example documents use the same fictional feature proposal. [The background-first version](examples/sample-doc-bad.md) lists three options. [The revised version](examples/sample-doc-good.md) asks the reader to approve option B first, compares the estimated development effort and identifies the retention question a four-week trial could answer.
 
-The scorer takes the intended point and a set of reader responses. It never sees either draft. These four simulated responses per draft illustrate how a change in understanding shows up in the scores.
+Download and open the [reader comparison](examples/readers.html) in a browser. Select 財務 (finance). That reader understands the request in the revised draft and still wants a cost estimate. The example is in Japanese and works offline.
+
+The scorer compares an intended point with four simulated responses for each version. It never reads the drafts. The revision also adds evidence, so the example cannot isolate the effect of moving the request to the opening.
 
 | Example | Mean recall | Lowest recall | Mean conviction | Result |
 |---|---:|---:|---:|---|
@@ -27,7 +29,13 @@ You can also copy [skills/punchline-first](skills/punchline-first) into your age
 
 ## Reproduce the scores
 
-To check the JSON with Python 3.10 or later, run this first. It skips the model download and leaves existing scores untouched.
+Use Python 3.10+ to review a saved run. Reader numbers follow input order. For `Lowest recall`, compare the takeaway with your intended point. For `Lowest conviction`, read that person's objection.
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.scores.json --review
+```
+
+`--review` recalculates the verdict from the saved rows. Pass the same thresholds to reproduce a custom verdict. Use `--check` for a new input. Both commands work offline and leave existing files untouched.
 
 ```sh
 python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.json --check
@@ -43,7 +51,7 @@ uv run --python 3.11 --with fastembed==0.10.0 \
 
 For a `REVISE` verdict, each `Below target` line shows the metric, its unrounded value and the threshold it missed.
 
-Use [the input example](examples/reactions-good.json) for the JSON format. Each reader needs a `persona`, a `takeaway` and a `reaction`. Without `--output` the script replaces the adjacent `*.scores.json` file. The output includes the reader labels. Use role names if you plan to share it.
+Use [the input example](examples/reactions-good.json) for the JSON format. Each reader needs a `persona`, a `takeaway` and a `reaction`. Without `--output` the script replaces the adjacent `*.scores.json` file. The saved JSON includes the reader labels. Use role names if you plan to share it.
 
 | Option | Default | Purpose |
 |---|---|---|
