@@ -71,9 +71,9 @@ class ScoreTest(unittest.TestCase):
             {"recall": 0.54999999, "conviction": 3.8},
             {"recall": 1.0, "conviction": 3.8},
         ])
-        self.assertEqual(scorer.missed(result, 3.8, 0.7, 0.55), [("min_recall", 0.54999999, 0.55)])
-        self.assertEqual(scorer.missed(result, 4.0, 0.7, 0.54), [("mean_conviction", 3.8, 4.0)])
-        self.assertEqual(scorer.missed(result, 3.8, 0.7, 0.54), [])
+        self.assertEqual(scorer.missed(result), [("min_recall", 0.54999999, 0.55)])
+        self.assertEqual(scorer.missed(result, conviction=4.0, minimum=0.54), [("mean_conviction", 3.8, 4.0)])
+        self.assertEqual(scorer.missed(result, minimum=0.54), [])
 
     def test_invalid_output_or_threshold_preserves_input(self):
         with TemporaryDirectory() as folder:
