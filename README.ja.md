@@ -27,6 +27,12 @@ npx skills add nomuman/punchline-first
 
 ## 採点を試す
 
+入力だけを確認するならPython 3.10以上で次のコマンドを実行します。モデルの取得もファイルの書き込みもありません。
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.json --check
+```
+
 [uv](https://docs.astral.sh/uv/) を用意して、リポジトリのルートで実行します。初回は多言語モデルをダウンロードし、計算はローカルで行います。
 
 ```sh
@@ -34,6 +40,8 @@ uv run --python 3.11 --with fastembed==0.10.0 \
   python skills/punchline-first/scripts/score_document.py \
   examples/reactions-good.json --lang ja --output result.scores.json
 ```
+
+`REVISE` の場合、`Below target` の行に基準を下回った項目、実測値、下限が並びます。
 
 [入力例](examples/reactions-good.json) の `punchline` に書き手の一文を入れます。`readers` には、役割 `persona`、要点の言い直し `takeaway`、反応 `reaction` を1人ずつ記入します。出力に役割名が残るため、公開時は個人名を避けてください。`--output` を省略すると入力と同じ場所の `*.scores.json` を置き換えます。
 

@@ -13,6 +13,9 @@ from tempfile import NamedTemporaryFile
 
 ANCHORS = Path(__file__).resolve().parents[1] / "anchors"
 MODEL = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+DEFAULT_CONVICTION = 3.8
+DEFAULT_RECALL = 0.70
+DEFAULT_MIN_RECALL = 0.55
 
 
 def validate(data):
@@ -28,17 +31,27 @@ def validate(data):
                 raise ValueError(f"readers[{index}].{field} must be a non-empty string")
 
 
-def summarize(rows, conviction=3.8, recall=0.70, minimum=0.55):
+def missed(result, *, conviction=DEFAULT_CONVICTION, recall=DEFAULT_RECALL, minimum=DEFAULT_MIN_RECALL):
+    limits = {"mean_conviction": conviction, "mean_recall": recall, "min_recall": minimum}
+    return [
+        (key, result[key], limit)
+        for key, limit in limits.items()
+        if not math.isfinite(result[key]) or result[key] < limit
+    ]
+
+
+def summarize(rows, conviction=DEFAULT_CONVICTION, recall=DEFAULT_RECALL, minimum=DEFAULT_MIN_RECALL):
     mean_recall = fmean(row["recall"] for row in rows)
     min_recall = min(row["recall"] for row in rows)
     mean_conviction = fmean(row["conviction"] for row in rows)
-    return {
+    result = {
         "rows": rows,
         "mean_recall": mean_recall,
         "min_recall": min_recall,
         "mean_conviction": mean_conviction,
-        "pass": mean_conviction >= conviction and mean_recall >= recall and min_recall >= minimum,
     }
+    result["pass"] = not missed(result, conviction=conviction, recall=recall, minimum=minimum)
+    return result
 
 
 def score(data, anchors, model):
@@ -89,16 +102,18 @@ def save_scores(path, result):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
-    parser.add_argument("--output", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--output", type=Path, help="write scores here instead of replacing the adjacent .scores.json")
+    mode.add_argument("--check", action="store_true", help="validate the input without downloading a model or writing files")
     parser.add_argument("--lang", default="ja", choices=["ja", "en"])
     parser.add_argument("--anchors", default="approval", choices=["approval", "understanding"])
-    parser.add_argument("--pass-conviction", type=float, default=3.8)
-    parser.add_argument("--pass-recall", type=float, default=0.70)
-    parser.add_argument("--pass-min-recall", type=float, default=0.55)
+    parser.add_argument("--pass-conviction", type=float, default=DEFAULT_CONVICTION)
+    parser.add_argument("--pass-recall", type=float, default=DEFAULT_RECALL)
+    parser.add_argument("--pass-min-recall", type=float, default=DEFAULT_MIN_RECALL)
     args = parser.parse_args()
 
     output = args.output or args.input.with_suffix(".scores.json")
-    if output.resolve() == args.input.resolve() or output.is_symlink():
+    if not args.check and (output.resolve() == args.input.resolve() or output.is_symlink()):
         parser.error("output must be a separate file, not the input or a symbolic link")
     if not 1 <= args.pass_conviction <= 5:
         parser.error("--pass-conviction must be between 1 and 5")
@@ -107,12 +122,16 @@ def main() -> int:
     try:
         data = json.loads(args.input.read_text(encoding="utf-8"))
         validate(data)
+        if args.check:
+            print(f"Input valid. Readers: {len(data['readers'])}. No scores written.")
+            return 0
         path = ANCHORS / f"{args.anchors}_{args.lang}.json"
         anchors = json.loads(path.read_text(encoding="utf-8"))
         from fastembed import TextEmbedding
 
         rows = score(data, anchors, TextEmbedding(model_name=MODEL, threads=2))
-        result = summarize(rows, args.pass_conviction, args.pass_recall, args.pass_min_recall)
+        thresholds = dict(conviction=args.pass_conviction, recall=args.pass_recall, minimum=args.pass_min_recall)
+        result = summarize(rows, **thresholds)
         save_scores(output, result)
     except ImportError:
         parser.error("install fastembed and numpy to score reactions")
@@ -123,6 +142,8 @@ def main() -> int:
         print(f"{row['persona']}: recall {row['recall']:.6g} / conviction {row['conviction']:.6g}")
     print(f"mean recall {result['mean_recall']:.6g} (min {result['min_recall']:.6g}) / "
           f"mean conviction {result['mean_conviction']:.6g}")
+    for key, value, limit in missed(result, **thresholds):
+        print(f"Below target: {key} {value} < {limit}")
     print("VERDICT:", "PASS" if result["pass"] else "REVISE")
     return 0 if result["pass"] else 1
 
