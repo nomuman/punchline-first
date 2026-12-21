@@ -88,6 +88,36 @@ def score(data, anchors, model):
     return rows
 
 
+def saved_rows(data):
+    rows = data.get("rows") if isinstance(data, dict) else None
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("expected non-empty rows in a saved .scores.json file")
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict):
+            raise ValueError(f"rows[{index}] must be an object")
+        for key, low, high in (("recall", -1, 1), ("conviction", 1, 5)):
+            value = row.get(key)
+            if type(value) not in (float, int) or not low <= value <= high:
+                raise ValueError(f"rows[{index}].{key} must be between {low} and {high}")
+    return rows
+
+
+def report(result, thresholds):
+    rows = result["rows"]
+    for number, row in enumerate(rows, 1):
+        print(f"Reader {number}: recall {row['recall']:.6g} / conviction {row['conviction']:.6g}")
+    print(f"mean recall {result['mean_recall']:.6g} (min {result['min_recall']:.6g}) / "
+          f"mean conviction {result['mean_conviction']:.6g}")
+    for key, field in (("recall", "takeaway"), ("conviction", "reaction")):
+        lowest = min(row[key] for row in rows)
+        numbers = [str(i) for i, row in enumerate(rows, 1) if row[key] == lowest]
+        label = "reader" if len(numbers) == 1 else "readers"
+        print(f"Lowest {key}: {label} {', '.join(numbers)}. Check the {field} in the input.")
+    for key, value, limit in missed(result, **thresholds):
+        print(f"Below target: {key} {value} < {limit}")
+    print("VERDICT:", "PASS" if result["pass"] else "REVISE")
+
+
 def save_scores(path, result):
     content = json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2) + "\n"
     with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as temp:
@@ -101,10 +131,11 @@ def save_scores(path, result):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path)
+    parser.add_argument("input", type=Path, help="reaction JSON or, with --review, a saved .scores.json")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--output", type=Path, help="write scores here instead of replacing the adjacent .scores.json")
     mode.add_argument("--check", action="store_true", help="validate the input without downloading a model or writing files")
+    mode.add_argument("--review", action="store_true", help="recompute the verdict from saved rows offline, without writing files")
     parser.add_argument("--lang", default="ja", choices=["ja", "en"])
     parser.add_argument("--anchors", default="approval", choices=["approval", "understanding"])
     parser.add_argument("--pass-conviction", type=float, default=DEFAULT_CONVICTION)
@@ -112,39 +143,53 @@ def main() -> int:
     parser.add_argument("--pass-min-recall", type=float, default=DEFAULT_MIN_RECALL)
     args = parser.parse_args()
 
-    output = args.output or args.input.with_suffix(".scores.json")
-    if not args.check and (output.resolve() == args.input.resolve() or output.is_symlink()):
-        parser.error("output must be a separate file, not the input or a symbolic link")
     if not 1 <= args.pass_conviction <= 5:
         parser.error("--pass-conviction must be between 1 and 5")
     if not -1 <= args.pass_recall <= 1 or not -1 <= args.pass_min_recall <= 1:
         parser.error("recall thresholds must be between -1 and 1")
     try:
         data = json.loads(args.input.read_text(encoding="utf-8"))
-        validate(data)
-        if args.check:
-            print(f"Input valid. Readers: {len(data['readers'])}. No scores written.")
-            return 0
-        path = ANCHORS / f"{args.anchors}_{args.lang}.json"
-        anchors = json.loads(path.read_text(encoding="utf-8"))
-        from fastembed import TextEmbedding
+    except json.JSONDecodeError as error:
+        parser.error(f"invalid input JSON at line {error.lineno}, column {error.colno}")
+    except (OSError, UnicodeError):
+        parser.error("cannot read input. Check that it is a readable UTF-8 file")
 
-        rows = score(data, anchors, TextEmbedding(model_name=MODEL, threads=2))
-        thresholds = dict(conviction=args.pass_conviction, recall=args.pass_recall, minimum=args.pass_min_recall)
+    thresholds = dict(conviction=args.pass_conviction, recall=args.pass_recall, minimum=args.pass_min_recall)
+    try:
+        if args.review:
+            rows = saved_rows(data)
+        else:
+            validate(data)
+            if args.check:
+                print(f"Input valid. Readers: {len(data['readers'])}. No scores written.")
+                return 0
+            output = args.output or args.input.with_suffix(".scores.json")
+            if output.is_symlink() or output.resolve() == args.input.resolve():
+                parser.error("choose a separate output file without symbolic links")
+            if output.is_dir() or not output.parent.is_dir():
+                parser.error("choose an output file in an existing directory")
+            path = ANCHORS / f"{args.anchors}_{args.lang}.json"
+            anchors = json.loads(path.read_text(encoding="utf-8"))
+            from fastembed import TextEmbedding
+
+            rows = score(data, anchors, TextEmbedding(model_name=MODEL, threads=2))
         result = summarize(rows, **thresholds)
-        save_scores(output, result)
     except ImportError:
         parser.error("install fastembed and numpy to score reactions")
-    except (OSError, ValueError, RuntimeError) as error:
+    except ValueError as error:
         parser.error(str(error))
+    except (OSError, RuntimeError):
+        parser.error("cannot score the input. Check the anchor files and local model cache")
 
-    for row in rows:
-        print(f"{row['persona']}: recall {row['recall']:.6g} / conviction {row['conviction']:.6g}")
-    print(f"mean recall {result['mean_recall']:.6g} (min {result['min_recall']:.6g}) / "
-          f"mean conviction {result['mean_conviction']:.6g}")
-    for key, value, limit in missed(result, **thresholds):
-        print(f"Below target: {key} {value} < {limit}")
-    print("VERDICT:", "PASS" if result["pass"] else "REVISE")
+    if args.review:
+        print("Recomputed from saved rows using the current thresholds. No scores written.")
+    else:
+        try:
+            save_scores(output, result)
+        except OSError:
+            parser.error("cannot save output. Check directory permissions and free space")
+    report(result, thresholds)
+
     return 0 if result["pass"] else 1
 
 

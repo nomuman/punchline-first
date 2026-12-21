@@ -2,6 +2,7 @@
 import glob
 import json
 import os
+from pathlib import Path
 import unittest
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -19,6 +20,23 @@ class TestAnchors(unittest.TestCase):
 
 
 class TestExamples(unittest.TestCase):
+    def test_reader_comparison_matches_the_supplied_examples(self):
+        folder = Path(ROOT) / "examples"
+        markup = (folder / "readers.html").read_text(encoding="utf-8")
+        payload = markup.split('id="readers">', 1)[1].split("</script>", 1)[0]
+        comparison = json.loads(payload)
+        self.assertEqual(len(comparison), 4)
+        for version in ("good", "bad"):
+            base = folder / f"reactions-{version}"
+            readers = json.loads(base.with_suffix(".json").read_text(encoding="utf-8"))["readers"]
+            scores = json.loads(base.with_suffix(".scores.json").read_text(encoding="utf-8"))["rows"]
+            for item, reader, row in zip(comparison, readers, scores, strict=True):
+                self.assertEqual(reader["persona"], item["persona"])
+                for field in ("takeaway", "reaction"):
+                    self.assertEqual(item[version][field], reader[field])
+                for field in ("recall", "conviction"):
+                    self.assertAlmostEqual(item[version][field], row[field], places=3)
+
     def test_reaction_files(self):
         for path in glob.glob(os.path.join(ROOT, "examples/reactions-*.json")):
             if path.endswith(".scores.json"):

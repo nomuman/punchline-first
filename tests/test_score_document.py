@@ -66,6 +66,58 @@ class ScoreTest(unittest.TestCase):
             self.assertNotIn("private", result.stdout + result.stderr)
             self.assertEqual(list(Path(folder).iterdir()), [source])
 
+    def test_review_identifies_the_reader_by_position_without_printing_names(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "saved.json"
+            body = json.dumps({
+                "pass": True,
+                "mean_recall": 1,
+                "rows": [
+                    {"persona": "private name", "recall": 0.99, "conviction": 3.5},
+                    {"persona": "private name", "recall": 0.54999999, "conviction": 4.7},
+                ],
+            })
+            source.write_text(body, encoding="utf-8")
+            command = [sys.executable, "-S", SCRIPT, source, "--review"]
+            result = subprocess.run(command, text=True, capture_output=True, timeout=15)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("Lowest recall: reader 2", result.stdout)
+            self.assertIn("Lowest conviction: reader 1", result.stdout)
+            self.assertIn("Below target: min_recall 0.54999999 < 0.55", result.stdout)
+            self.assertIn("VERDICT: REVISE", result.stdout)
+            relaxed = subprocess.run(command + ["--pass-min-recall", "0.54"],
+                                     text=True, capture_output=True, timeout=15)
+            self.assertEqual(relaxed.returncode, 0, relaxed.stderr)
+            self.assertIn("VERDICT: PASS", relaxed.stdout)
+            self.assertNotIn("private", result.stdout + relaxed.stdout)
+            self.assertEqual(source.read_text(encoding="utf-8"), body)
+            self.assertEqual(list(Path(folder).iterdir()), [source])
+
+    def test_review_rejects_malformed_scores_before_loading_dependencies(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "private.json"
+            for rows in ([], [None], [{}], [{"recall": True, "conviction": 4}],
+                         [{"recall": 0.85, "conviction": float("nan")}],
+                         [{"recall": -2, "conviction": 2}], [{"recall": 0.5, "conviction": 7}]):
+                with self.subTest(rows=rows):
+                    body = json.dumps({"rows": rows})
+                    source.write_text(body, encoding="utf-8")
+                    result = subprocess.run([sys.executable, "-S", SCRIPT, source, "--review"],
+                                            text=True, capture_output=True, timeout=15)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("rows", result.stderr)
+                    self.assertNotIn("private", result.stderr)
+                    self.assertEqual(source.read_text(encoding="utf-8"), body)
+
+    def test_file_errors_keep_paths_out_of_diagnostics(self):
+        with TemporaryDirectory() as folder:
+            for path in [Path(folder), Path(folder) / "private.json"]:
+                result = subprocess.run([sys.executable, "-S", SCRIPT, path, "--check"],
+                                        text=True, capture_output=True, timeout=15)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn(folder, result.stderr)
+                self.assertIn("input", result.stderr)
+
     def test_revise_only_names_the_missed_thresholds(self):
         result = scorer.summarize([
             {"recall": 0.54999999, "conviction": 3.8},

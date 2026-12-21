@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>報告か、承認の依頼か | punchline-first</title>
+<style>
+  :root { --paper: #faf9f5; --ink: #202927; --muted: #505954; --rule: #c9cec5; --accent: #923c26; --mark: #f5e1d0; }
+  * { box-sizing: border-box; }
+  body { margin: auto; max-width: 64rem; padding: clamp(20px, 5vw, 56px); background: var(--paper); color: var(--ink); font: 1rem/1.75 system-ui, sans-serif; }
+  header, footer { color: var(--muted); font-size: .875rem; }
+  header { border-bottom: 1px solid; padding-bottom: .8rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+  h1, blockquote, header strong { font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif; }
+  header strong { font-size: 1rem; color: var(--ink); }
+  h1 { font-size: clamp(1.48rem, 4.8vw, 2.5rem); line-height: 1.4; margin: 1.55rem 0 .55rem; letter-spacing: .015em; }
+  p { margin: 0; }
+  fieldset { margin: 1.4rem 0 0; padding: 0; border: 0; min-width: 0; }
+  fieldset div { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--rule); }
+  label { position: relative; display: grid; align-items: center; text-align: center; color: var(--muted); min-height: 48px; padding: .5em .1em; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+  label:hover { background: var(--mark); }
+  label:has(:checked) { font-weight: 700; color: var(--accent); box-shadow: inset 0 -3px; }
+  label:has(:focus-visible), summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h2, legend, h3, .metric { font-size: .88rem; padding: 0; margin: 0; color: var(--muted); }
+  h2 { color: var(--accent); margin-top: 1.4rem; }
+  .spread { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: .7rem 0 1.1rem; }
+  article:first-child { padding-right: 1.8rem; }
+  article + article { border-left: 1px solid var(--rule); padding-left: 1.8rem; }
+  blockquote { font-size: clamp(1.17rem,2.35vw,1.42rem); font-weight: 600; line-height: 1.55; margin: .25rem 0 .65rem; }
+  #good blockquote { color: var(--accent); }
+  #bad, #good { display: flex; flex-direction: column; }
+  .metric { margin-top: auto; padding-top: .65rem; font-variant-numeric: tabular-nums; }
+  details article p { margin-bottom: .85rem; }
+  details article h3 { color: var(--ink); margin-bottom: .25rem; }
+  details article h3:first-child { font-size: 1.16rem; }
+  details ul { padding-left: 1.35rem; }
+  .note { border-block: 1px solid var(--rule); padding: 1rem 0; }
+  .note h3 { margin-bottom: .25rem; }
+  details { margin-top: .8rem; }
+  summary { min-height: 44px; display: list-item; width: fit-content; padding: .55rem 0; cursor: pointer; color: var(--accent); font-weight: 600; }
+  footer { margin-top: 1.1rem; }
+  @media (max-width: 680px) {
+    .spread { grid-template-columns: 1fr; }
+    article:first-child { padding: 0 0 1rem; }
+    article + article { border-left: 0; border-top: 1px solid var(--rule); padding: 1rem 0 0; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #1b2120; --ink: #f7f4ec; --muted: #bbc6bf; --rule: #55615e; --accent: #ffb59b; --mark: #382a23; }
+  }
+  @media print { body { padding: 0; } fieldset { display: none; } article { break-inside: avoid; } }
+</style>
+<header><strong lang="en">punchline-first</strong><span>架空の提案書と模擬回答</span></header>
+<main>
+  <h1>報告か、承認の依頼か</h1>
+  <p>候補は3案。書き手はB案の先行開発を承認してほしい。読み手にはどう伝わったでしょうか。</p>
+  <noscript>読み手を切り替えるにはJavaScriptを有効にしてください。提案書は下の「2つの提案書を読む」で確認できます。</noscript>
+  <fieldset>
+    <legend>読み手を選ぶ</legend>
+    <div>
+      <label><input type="radio" name="role" value="0">部長</label>
+      <label><input type="radio" name="role" value="1">課長</label>
+      <label><input type="radio" name="role" value="2">現場</label>
+      <label><input type="radio" name="role" value="3" checked>財務</label>
+    </div>
+  </fieldset>
+  <section aria-labelledby="heading">
+    <h2 id="heading" aria-live="polite"></h2>
+    <div class="spread">
+      <article id="bad">
+        <h3>背景から書いた案</h3>
+        <blockquote></blockquote>
+        <p></p><p class="metric"></p>
+      </article>
+      <article id="good">
+        <h3>承認の依頼から書いた案</h3>
+        <blockquote></blockquote>
+        <p></p><p class="metric"></p>
+      </article>
+    </div>
+    <div class="note"><h3>次の修正で考えること</h3><p id="next"></p></div>
+  </section>
+  <details>
+    <summary>2つの提案書を読む</summary>
+    <div class="spread">
+      <article>
+      <h3>新機能候補の検討状況について</h3>
+      <h3>1. 背景</h3>
+      <p>当プロダクトでは継続率の改善が課題となっており、新機能の追加が検討されてきた。市場では類似機能を持つ競合も増えている。</p>
+      <h3>2. 候補の概要</h3>
+      <p>候補は3案ある。A案は既存機能の拡張、B案は新しい体験を提供するもの、C案は外部サービスとの連携である。それぞれに特徴がある。</p>
+      <h3>3. 技術面のメモ</h3>
+      <p>A案は既存基盤の上で実装できる。B案は新規の仕組みが必要だが、実現可能性は確認済みである。C案は外部APIの仕様に依存する。</p>
+      <h3>4. 今後について</h3>
+      <p>引き続き検討を進め、状況を共有する。</p>
+      </article>
+      <article>
+      <h3>B案の先行開発をご承認ください</h3>
+      <p>開発チームの見積もりでは、B案の工数はA案の半分です。B案なら、今回の課題である継続率への影響を4週間で調べられます。</p>
+      <h3>今回決めてほしい範囲</h3>
+      <p>B案の中心機能に絞って開発します。課金の仕組みは今回の承認範囲に含めません。</p>
+      <h3>ほかの候補</h3>
+      <ul><li>A案は既存機能の拡張です。工数の比較には開発チームの2026年11月20日付の見積もりを使いました。</li><li>C案は外部サービスとの連携です。APIの仕様が決まるまで着手できません。</li></ul>
+      <h3>次の報告</h3>
+      <p>4週間後に継続率の初期データを報告します。</p>
+      </article>
+    </div>
+  </details>
+  <details>
+    <summary>点数は何を表すか</summary>
+    <p>要点の類似度は、読み手が言い直した内容と書き手が伝えたかった一文の近さです。納得度は、読み手の反応が5段階のどの例文に近いかから求めています。資料本文は採点に使いません。</p>
+  </details>
+</main>
+<footer>2案では見出しの順番に加え、工数や試験期間の説明も変えています。模擬回答から、順番だけの効果は分かりません。</footer>
+<script type="application/json" id="readers">
+[
+  {
+    "persona": "多忙な部長",
+    "note": "依頼は伝わりました。次は「いつまでに決めるのか」を明記すると、部長が返事をする日を決められます。",
+    "bad": {
+      "takeaway": "新機能の検討状況の共有",
+      "reaction": "状況の共有としては分かりますが、私に何を決めてほしいのかは読み取れませんでした。承認の話なのか、報告なのかが曖昧です。",
+      "recall": 0.577,
+      "conviction": 1.9329901724505656
+    },
+    "good": {
+      "takeaway": "B案を先に開発することの承認依頼",
+      "reaction": "結論が最初にあって判断しやすいです。工数が半分という根拠も明確なので、この方向で進めてよいと思います。",
+      "recall": 0.862,
+      "conviction": 4.147572883928973
+    }
+  },
+  {
+    "persona": "慎重な課長",
+    "note": "課長は4週間後の報告に注目しています。継続率がどれだけ変われば開発を続けるのかを、試験前に決めておきます。",
+    "bad": {
+      "takeaway": "3つの候補案の紹介",
+      "reaction": "候補が3つあることは分かりましたが、どれを推しているのか、順位付けがありません。このままでは判断できません。",
+      "recall": 0.69,
+      "conviction": 2.4412257930010877
+    },
+    "good": {
+      "takeaway": "B案の先行開発を承認してほしい、理由は工数と仮説検証",
+      "reaction": "なぜB案なのかが2点に絞られていて納得できます。4週間後に再報告という節目もあるので、承認できます。",
+      "recall": 0.89,
+      "conviction": 3.862976379073615
+    }
+  },
+  {
+    "persona": "現場リーダー",
+    "note": "着手順と、課金まわりを含めない範囲が伝わりました。実装に入る前に、最初の担当者を決めます。",
+    "bad": {
+      "takeaway": "新機能を追加する方向らしい",
+      "reaction": "技術的にはどれも可能な印象ですが、工数の比較がないので、現場としては何から手を付けるべきか決められません。",
+      "recall": 0.493,
+      "conviction": 2.11671776007143
+    },
+    "good": {
+      "takeaway": "B案から着手する承認を求めている",
+      "reaction": "着手順がはっきりして助かります。範囲も絞られているので、そのまま進めてもらって大丈夫です。",
+      "recall": 0.801,
+      "conviction": 4.552142515187074
+    }
+  },
+  {
+    "persona": "財務担当",
+    "note": "「工数が半分」だけでは、必要な金額は分かりません。見積額と計算の前提を添えるか、いつ出せるかを伝えます。",
+    "bad": {
+      "takeaway": "新機能の検討を続けているという報告",
+      "reaction": "コストの話が一切ないので、予算の観点では何も言えません。検討を続けるという結論だけが伝わりました。",
+      "recall": 0.572,
+      "conviction": 2.2578441940052993
+    },
+    "good": {
+      "takeaway": "B案先行の承認依頼。コスト面は補足扱い",
+      "reaction": "工数が半分という点は評価できます。ただ金額換算が見えないので、承認はできますが次回報告で費用感は出してください。",
+      "recall": 0.803,
+      "conviction": 3.138009043498709
+    }
+  }
+]
+</script>
+<script>
+  const readers = JSON.parse(document.querySelector('#readers').textContent);
+  function showReader() {
+    const reader = readers[document.querySelector('input:checked').value];
+    document.querySelector('#heading').textContent = reader.persona + 'の受け取り方';
+    for (const id of ['bad', 'good']) {
+      const panel = document.getElementById(id);
+      const row = reader[id];
+      panel.querySelector('blockquote').textContent = row.takeaway;
+      panel.querySelector('p').textContent = row.reaction;
+      panel.querySelector('.metric').textContent =
+        `要点の類似度 ${row.recall.toFixed(3)}　納得度 ${row.conviction.toFixed(2)} / 5`;
+    }
+    document.querySelector('#next').textContent = reader.note;
+  }
+  document.querySelector('fieldset').addEventListener('change', showReader);
+  showReader();
+</script>
+</html>
