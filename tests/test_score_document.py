@@ -52,6 +52,29 @@ class ScoreTest(unittest.TestCase):
                     self.assertNotIn("Traceback", result.stderr)
                     self.assertEqual(output.read_text(encoding="utf-8"), "previous")
 
+    def test_check_reads_only_the_input_with_no_dependencies(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "input.json"
+            source.write_text(json.dumps({
+                "punchline": "private material",
+                "readers": [{"persona": "private label", "takeaway": "ok", "reaction": "agree"}],
+            }), encoding="utf-8")
+            result = subprocess.run([sys.executable, "-S", SCRIPT, source, "--check"],
+                                    text=True, capture_output=True, timeout=15)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Readers: 1", result.stdout)
+            self.assertNotIn("private", result.stdout + result.stderr)
+            self.assertEqual(list(Path(folder).iterdir()), [source])
+
+    def test_revise_only_names_the_missed_thresholds(self):
+        result = scorer.summarize([
+            {"recall": 0.54999999, "conviction": 3.8},
+            {"recall": 1.0, "conviction": 3.8},
+        ])
+        self.assertEqual(scorer.missed(result, 3.8, 0.7, 0.55), [("min_recall", 0.54999999, 0.55)])
+        self.assertEqual(scorer.missed(result, 4.0, 0.7, 0.54), [("mean_conviction", 3.8, 4.0)])
+        self.assertEqual(scorer.missed(result, 3.8, 0.7, 0.54), [])
+
     def test_invalid_output_or_threshold_preserves_input(self):
         with TemporaryDirectory() as folder:
             source = Path(folder) / "input.json"

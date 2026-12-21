@@ -47,6 +47,8 @@ uv run --python 3.11 --with fastembed==0.10.0 \
   python scripts/score_document.py reactions.json --lang ja --output result.scores.json
 ```
 
+Use `--check` without `--output` for a local input check. It skips scoring and leaves existing files untouched. Each `Below target` line in a scored run identifies one missed threshold.
+
 Choose `--lang en` for English. The default `--anchors approval` compares reactions to approval examples. Use `--anchors understanding` for explanations. The first run downloads an embedding model. If it is unavailable, report what you could check from the responses and leave the scores unreported.
 
 The default PASS requires mean conviction of at least 3.8, mean recall of at least 0.70 and every reader's recall of at least 0.55. Scores are compared before rounding. Exit code 1 means REVISE. Exit code 2 indicates an input or setup problem.

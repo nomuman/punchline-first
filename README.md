@@ -27,6 +27,12 @@ You can also copy [skills/punchline-first](skills/punchline-first) into your age
 
 ## Reproduce the scores
 
+To check the JSON with Python 3.10 or later, run this first. It skips the model download and leaves existing scores untouched.
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.json --check
+```
+
 From the repository root, with [uv](https://docs.astral.sh/uv/) installed, run the following command. The first run downloads the multilingual embedding model. The scorer then computes the embeddings locally.
 
 ```sh
@@ -34,6 +40,8 @@ uv run --python 3.11 --with fastembed==0.10.0 \
   python skills/punchline-first/scripts/score_document.py \
   examples/reactions-good.json --lang ja --output result.scores.json
 ```
+
+For a `REVISE` verdict, each `Below target` line shows the metric, its unrounded value and the threshold it missed.
 
 Use [the input example](examples/reactions-good.json) for the JSON format. Each reader needs a `persona`, a `takeaway` and a `reaction`. Without `--output` the script replaces the adjacent `*.scores.json` file. The output includes the reader labels. Use role names if you plan to share it.
 
