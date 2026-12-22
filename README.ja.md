@@ -2,7 +2,7 @@
 
 [English](README.md) · [導入方法](#導入方法) · [構成例](skills/punchline-first/assets/example.md)
 
-提案書や報告書を書く前に、読み手に何を判断してほしいかを一文で決めるスキルです。下書きができたら、読み手の言葉で要点を言い直してもらい、書き手の意図と照らし合わせます。
+「B案を承認してほしい」と書いたつもりでも、読み手には進捗報告に見えることがあります。提案書や報告書の要点がどう伝わったか、読み手の言葉で確かめます。
 
 ## 同じ提案を二通りに書く
 
@@ -41,10 +41,11 @@ python3 skills/punchline-first/scripts/score_document.py examples/reactions-good
 python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.json --check
 ```
 
-[uv](https://docs.astral.sh/uv/) を用意して、リポジトリのルートで実行します。初回は多言語モデルをダウンロードし、計算はローカルで行います。
+新しく採点するには、[uv](https://docs.astral.sh/uv/) と、[Pillow の修正版](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)のビルドに使う C コンパイラ、Python・JPEG・zlib の開発用ヘッダーが必要です。リポジトリのルートで実行してください。初回は多言語モデルを取得し、計算は端末内で行います。
 
 ```sh
-uv run --python 3.11 --with fastembed==0.10.0 \
+uv run --no-project --python 3.11 --with-requirements skills/punchline-first/requirements.txt \
+  --config-settings-package pillow:jpeg2000=disable \
   python skills/punchline-first/scripts/score_document.py \
   examples/reactions-good.json --lang ja --output result.scores.json
 ```

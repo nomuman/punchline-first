@@ -127,6 +127,20 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual(scorer.missed(result, conviction=4.0, minimum=0.54), [("mean_conviction", 3.8, 4.0)])
         self.assertEqual(scorer.missed(result, minimum=0.54), [])
 
+    def test_review_shortens_long_decimals_without_rounding_a_miss_to_a_pass(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "saved.json"
+            source.write_text(json.dumps({"rows": [
+                {"recall": 0.54999999, "conviction": 2.1871944798820957},
+            ]}), encoding="utf-8")
+            result = subprocess.run([sys.executable, "-S", SCRIPT, source, "--review"],
+                                    text=True, capture_output=True, timeout=15)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("Below target: mean_conviction 2.18719 < 3.8", result.stdout)
+            self.assertIn("min 0.54999999", result.stdout)
+            self.assertNotIn("2.1871944798820957", result.stdout)
+            self.assertIn("Below target: min_recall 0.54999999 < 0.55", result.stdout)
+
     def test_invalid_output_or_threshold_preserves_input(self):
         with TemporaryDirectory() as folder:
             source = Path(folder) / "input.json"
