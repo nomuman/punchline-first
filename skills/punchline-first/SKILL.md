@@ -40,10 +40,11 @@ See [the worked example](assets/example.md) for a draft outline.
 
 When a reader test is useful, choose three to five roles in the audience. Give each reader only the main text. Ask “What are you being asked to decide or understand?” and “How would you respond, and why?” Keep the intended answer hidden until responses are recorded. Label simulated reactions and separate them from feedback from real people.
 
-Use role labels in place of personal names. Save the intended sentence in `punchline` and each response in `readers` with `persona`, `takeaway` and `reaction` strings. Run from this skill's directory if scoring was requested.
+Use role labels in place of personal names. Save the intended sentence in `punchline` and each response in `readers` with `persona`, `takeaway` and `reaction` strings. For scoring, run uv from this skill’s directory. Building Pillow requires a C compiler and Python, JPEG and zlib development headers.
 
 ```sh
-uv run --python 3.11 --with fastembed==0.10.0 \
+uv run --no-project --python 3.11 --with-requirements requirements.txt \
+  --config-settings-package pillow:jpeg2000=disable \
   python scripts/score_document.py reactions.json --lang ja --output result.scores.json
 ```
 

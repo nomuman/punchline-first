@@ -41,10 +41,11 @@ python3 skills/punchline-first/scripts/score_document.py examples/reactions-good
 python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.json --check
 ```
 
-From the repository root, with [uv](https://docs.astral.sh/uv/) installed, run the following command. The first run downloads the multilingual embedding model. The scorer then computes the embeddings locally.
+To score new responses, run [uv](https://docs.astral.sh/uv/) from the repository root. Building [the patched Pillow source](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) requires a C compiler and Python, JPEG and zlib development headers. The first run downloads the multilingual model. Scoring runs locally.
 
 ```sh
-uv run --python 3.11 --with fastembed==0.10.0 \
+uv run --no-project --python 3.11 --with-requirements skills/punchline-first/requirements.txt \
+  --config-settings-package pillow:jpeg2000=disable \
   python skills/punchline-first/scripts/score_document.py \
   examples/reactions-good.json --lang ja --output result.scores.json
 ```

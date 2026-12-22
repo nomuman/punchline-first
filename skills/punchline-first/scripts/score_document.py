@@ -102,19 +102,27 @@ def saved_rows(data):
     return rows
 
 
+def display_score(value, limit):
+    short = format(value, ".6g")
+    return short if (float(short) < limit) == (value < limit) else str(value)
+
+
 def report(result, thresholds):
     rows = result["rows"]
     for number, row in enumerate(rows, 1):
-        print(f"Reader {number}: recall {row['recall']:.6g} / conviction {row['conviction']:.6g}")
-    print(f"mean recall {result['mean_recall']:.6g} (min {result['min_recall']:.6g}) / "
-          f"mean conviction {result['mean_conviction']:.6g}")
+        recall = display_score(row["recall"], thresholds["minimum"])
+        print(f"Reader {number}: recall {recall} / conviction {row['conviction']:.6g}")
+    mean = display_score(result["mean_recall"], thresholds["recall"])
+    minimum = display_score(result["min_recall"], thresholds["minimum"])
+    conviction = display_score(result["mean_conviction"], thresholds["conviction"])
+    print(f"mean recall {mean} (min {minimum}) / mean conviction {conviction}")
     for key, field in (("recall", "takeaway"), ("conviction", "reaction")):
         lowest = min(row[key] for row in rows)
         numbers = [str(i) for i, row in enumerate(rows, 1) if row[key] == lowest]
         label = "reader" if len(numbers) == 1 else "readers"
         print(f"Lowest {key}: {label} {', '.join(numbers)}. Check the {field} in the input.")
     for key, value, limit in missed(result, **thresholds):
-        print(f"Below target: {key} {value} < {limit}")
+        print(f"Below target: {key} {display_score(value, limit)} < {limit}")
     print("VERDICT:", "PASS" if result["pass"] else "REVISE")
 
 
@@ -175,7 +183,7 @@ def main() -> int:
             rows = score(data, anchors, TextEmbedding(model_name=MODEL, threads=2))
         result = summarize(rows, **thresholds)
     except ImportError:
-        parser.error("install fastembed and numpy to score reactions")
+        parser.error("install the packages listed in requirements.txt to score reactions")
     except ValueError as error:
         parser.error(str(error))
     except (OSError, RuntimeError):
