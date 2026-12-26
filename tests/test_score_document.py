@@ -118,6 +118,27 @@ class ScoreTest(unittest.TestCase):
                 self.assertNotIn(folder, result.stderr)
                 self.assertIn("input", result.stderr)
 
+    def test_duplicate_fields_cannot_hide_a_reaction_or_change_the_verdict(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "private.json"
+            output = source.with_suffix(".scores.json")
+            output.write_text("previous", encoding="utf-8")
+            for mode, body in (
+                ("--check", '{"punchline":"ask","readers":[{"persona":"a","takeaway":"b",'
+                            '"reaction":"private objection","reaction":"agree"}]}'),
+                ("--review", '{"rows":[{"recall":0.1,"recall":1,"conviction":5}]}'),
+            ):
+                with self.subTest(mode=mode):
+                    source.write_text(body, encoding="utf-8")
+                    result = subprocess.run([sys.executable, "-S", SCRIPT, source, mode],
+                                            text=True, capture_output=True, timeout=15)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("duplicate", result.stderr.lower())
+                    self.assertNotIn("private", result.stdout + result.stderr)
+                    self.assertNotIn("VERDICT", result.stdout)
+                    self.assertEqual(source.read_text(encoding="utf-8"), body)
+                    self.assertEqual(output.read_text(encoding="utf-8"), "previous")
+
     def test_revise_only_names_the_missed_thresholds(self):
         result = scorer.summarize([
             {"recall": 0.54999999, "conviction": 3.8},

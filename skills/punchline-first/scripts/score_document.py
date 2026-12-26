@@ -18,6 +18,17 @@ DEFAULT_RECALL = 0.70
 DEFAULT_MIN_RECALL = 0.55
 
 
+class DuplicateField(ValueError):
+    pass
+
+
+def unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise DuplicateField
+    return fields
+
+
 def validate(data):
     if not isinstance(data, dict) or not isinstance(data.get("punchline"), str) or not data["punchline"].strip():
         raise ValueError("punchline must be a non-empty string")
@@ -156,7 +167,9 @@ def main() -> int:
     if not -1 <= args.pass_recall <= 1 or not -1 <= args.pass_min_recall <= 1:
         parser.error("recall thresholds must be between -1 and 1")
     try:
-        data = json.loads(args.input.read_text(encoding="utf-8"))
+        data = json.loads(args.input.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    except DuplicateField:
+        parser.error("duplicate JSON field. Keep one value per field in each object")
     except json.JSONDecodeError as error:
         parser.error(f"invalid input JSON at line {error.lineno}, column {error.colno}")
     except (OSError, UnicodeError):
