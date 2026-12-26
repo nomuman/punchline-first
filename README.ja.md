@@ -22,10 +22,10 @@
 ## 合格しても、誰か一人を置き去りにしていないか
 
 ```sh
-python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.scores.json --compare examples/reactions-bad.scores.json
+python3 skills/punchline-first/scripts/score_document.py examples/compare-after.json --compare examples/compare-before.json
 ```
 
-Python 3.10以上で、**新版を先に**指定します。例では4人目も両方の点が上がります。自分の2稿で、要点が伝わったのに納得度が下がった人がいたら、その人の反応を開いてください。説明を短くしたときに、必要な根拠まで消えたかもしれません。
+Python 3.10以上で、**新版を先に**指定します。ここでは上の4人とは別に、2人の模擬採点を比較します。改稿後は合格。ところが、旧1人目の編集者は新版では2人目に移り、要点の類似度は0.15上がっても納得度は1下がりました。説明を短くしたときに、必要な根拠まで消えたのでしょうか。自分の2稿でも、点が下がった人の反応を読み返してみてください。
 
 両方のファイルで前後の空白を除いた役割名が重複なく一致する場合に、新旧の行番号と増減を表示します。判断事項、読み手、言語、モデル、基準例が同じかは手元で確かめてください。現在の下限値で両方を再判定し、新版の判定を終了コードに反映します。役割名の表示、通信、書き込みはありません。
 

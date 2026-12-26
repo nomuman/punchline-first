@@ -1,0 +1,6 @@
+{
+  "rows": [
+    {"persona": "Designer", "recall": 0.95, "conviction": 5},
+    {"persona": "Editor", "recall": 0.8, "conviction": 3.5}
+  ]
+}
