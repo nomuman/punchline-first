@@ -113,6 +113,39 @@ def saved_rows(data):
     return rows
 
 
+def by_role(rows):
+    roles = {}
+    for number, row in enumerate(rows, 1):
+        role = row.get("persona")
+        if not isinstance(role, str) or not role.strip() or role.strip() in roles:
+            raise ValueError("comparison needs one unique, non-empty persona per row")
+        roles[role.strip()] = (number, row)
+    return roles
+
+
+def comparison(previous, current):
+    old, new = by_role(previous["rows"]), by_role(current["rows"])
+    if old.keys() != new.keys():
+        raise ValueError("comparison needs the same set of personas in both files")
+
+    verdicts = ["PASS" if scores["pass"] else "REVISE" for scores in (previous, current)]
+    print("Previous -> current:", " -> ".join(verdicts))
+    print("Check that both runs used the same question, roles, model and anchors.")
+    declines = 0
+    for role, (number, row) in new.items():
+        was, prior = old[role]
+        recall = row["recall"] - prior["recall"]
+        conviction = row["conviction"] - prior["conviction"]
+        print(f"Reader {number} (was {was}): recall {recall:+.6g} / conviction {conviction:+.6g}")
+        if recall < 0:
+            print("  Check the takeaway. Did the reader miss the decision?")
+        if conviction < 0:
+            print("  Check the objection. What evidence would resolve it?")
+        if recall < 0 or conviction < 0:
+            declines += 1
+    print(f"Readers with a decline: {declines}" if declines else "No individual declines.")
+
+
 def display_score(value, limit):
     short = format(value, ".6g")
     return short if (float(short) < limit) == (value < limit) else str(value)
@@ -150,10 +183,11 @@ def save_scores(path, result):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="reaction JSON or, with --review, a saved .scores.json")
+    parser.add_argument("input", type=Path, help="reaction JSON or, with --review or --compare, a saved .scores.json")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--output", type=Path, help="write scores here instead of replacing the adjacent .scores.json")
     mode.add_argument("--check", action="store_true", help="validate the input without downloading a model or writing files")
+    mode.add_argument("--compare", type=Path, metavar="BEFORE", help="compare current scores with earlier saved scores by role, offline")
     mode.add_argument("--review", action="store_true", help="recompute the verdict from saved rows offline, without writing files")
     parser.add_argument("--lang", default="ja", choices=["ja", "en"])
     parser.add_argument("--anchors", default="approval", choices=["approval", "understanding"])
@@ -168,6 +202,8 @@ def main() -> int:
         parser.error("recall thresholds must be between -1 and 1")
     try:
         data = json.loads(args.input.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+        if args.compare:
+            previous = json.loads(args.compare.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     except DuplicateField:
         parser.error("duplicate JSON field. Keep one value per field in each object")
     except json.JSONDecodeError as error:
@@ -175,9 +211,12 @@ def main() -> int:
     except (OSError, UnicodeError):
         parser.error("cannot read input. Check that it is a readable UTF-8 file")
 
+    except (RecursionError, ValueError):
+        parser.error("check JSON number sizes and nesting")
+
     thresholds = dict(conviction=args.pass_conviction, recall=args.pass_recall, minimum=args.pass_min_recall)
     try:
-        if args.review:
+        if args.review or args.compare:
             rows = saved_rows(data)
         else:
             validate(data)
@@ -195,6 +234,8 @@ def main() -> int:
 
             rows = score(data, anchors, TextEmbedding(model_name=MODEL, threads=2))
         result = summarize(rows, **thresholds)
+        if args.compare:
+            comparison(summarize(saved_rows(previous), **thresholds), result)
     except ImportError:
         parser.error("install the packages listed in requirements.txt to score reactions")
     except ValueError as error:
@@ -202,7 +243,7 @@ def main() -> int:
     except (OSError, RuntimeError):
         parser.error("cannot score the input. Check the anchor files and local model cache")
 
-    if args.review:
+    if args.review or args.compare:
         print("Recomputed from saved rows using the current thresholds. No scores written.")
     else:
         try:

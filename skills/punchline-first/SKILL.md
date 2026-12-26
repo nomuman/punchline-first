@@ -58,6 +58,8 @@ The default PASS requires mean conviction of at least 3.8, mean recall of at lea
 
 Read the weakest response. If readers missed the decision, move it forward. If they understood and disagreed, investigate the objection. Similar phrasing can hide disagreement. Stop after three rounds or earlier if the evidence runs out. Record unresolved concerns even if the scores pass.
 
+For a second draft, run `python scripts/score_document.py new.scores.json --compare old.scores.json`. Match each role once. Keep the decision, readers, language, model, anchors and thresholds fixed. Read the original reaction for each decline, even after a PASS. When recall rises but conviction falls, look for an unanswered objection before rewriting. Treat small changes as leads, without inferring an effect on real readers.
+
 ## Slides and visuals
 
 Use the audience's reading context, the subject and any supplied brand guidelines to choose type, colours and layout. Each chart should make the claim in the title easy to check.
