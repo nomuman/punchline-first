@@ -140,7 +140,7 @@ def comparison(previous, current):
         if recall < 0:
             print("  Check the takeaway. Did the reader miss the decision?")
         if conviction < 0:
-            print("  Check the objection. What evidence would resolve it?")
+            print("  Check the reaction. What changed between drafts?")
         if recall < 0 or conviction < 0:
             declines += 1
     print(f"Readers with a decline: {declines}" if declines else "No individual declines.")
@@ -166,9 +166,9 @@ def joint_check(rows, thresholds):
             conviction_only.append(str(number))
     print(f"Same reader meets both mean targets: {both}/{len(rows)}.")
     if recall_only:
-        print(f"Recall only: {', '.join(recall_only)}. Which objection remains?")
+        print(f"Recall only: {', '.join(recall_only)}. What shaped their response?")
     if conviction_only:
-        print(f"Conviction only: {', '.join(conviction_only)}. What did they agree to?")
+        print(f"Conviction only: {', '.join(conviction_only)}. How did they restate the main point?")
 
 
 def report(result, thresholds):

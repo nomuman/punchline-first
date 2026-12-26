@@ -30,7 +30,7 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("REVISE -> PASS", result.stdout)
         self.assertIn("Reader 2 (was 1)", result.stdout)
-        self.assertIn("Check the objection", result.stdout)
+        self.assertIn("Check the reaction", result.stdout)
         self.assertIn("conviction -1", result.stdout)
 
     def test_thresholds_and_unchanged_scores(self):
@@ -58,7 +58,7 @@ class CompareTest(unittest.TestCase):
         self.assertIn("Same reader meets both mean targets: 0/2", result.stdout)
         self.assertIn("Recall only: 2", result.stdout)
         self.assertIn("Conviction only: 1", result.stdout)
-        self.assertIn("What did they agree to?", result.stdout)
+        self.assertIn("How did they restate the main point?", result.stdout)
         self.assertIn("VERDICT: PASS", result.stdout)
         # Change the diagnostic targets, keeping the separate minimum test.
         result = self.compare([a, b], [b, a], "--pass-recall", "0.6",
@@ -77,3 +77,14 @@ class CompareTest(unittest.TestCase):
         self.assertIn("Conviction only: 1.", result.stdout)
         self.assertIn("Recall only: 2.", result.stdout)
         self.assertNotIn("0.7 / conviction 3.8\nReader 3:", result.stdout)
+
+    def test_saved_rows_do_not_imply_agreement_or_objections(self):
+        a = dict(persona="private A", recall=0.90, conviction=3)
+        b = dict(persona="private B", recall=0.60, conviction=5)
+        for flag in ([], ["--anchors", "understanding"], ["--anchors", "approval"]):
+            result = self.compare([dict(a, conviction=5), b], [a, b], *flag)
+            self.assertEqual(result.returncode, 0)
+            self.assertNotIn("agree", result.stdout)
+            self.assertNotIn("objection", result.stdout)
+            self.assertIn("What shaped their response?", result.stdout)
+            self.assertIn("How did they restate the main point?", result.stdout)
