@@ -54,11 +54,11 @@ Use `--check` without `--output` for a local input check. It skips scoring and l
 
 Choose `--lang en` for English. The default `--anchors approval` compares reactions to approval examples. Use `--anchors understanding` for explanations. The first run downloads an embedding model. If it is unavailable, report what you could check from the responses and leave the scores unreported.
 
-The default PASS requires mean conviction of at least 3.8, mean recall of at least 0.70 and every reader's recall of at least 0.55. Scores are compared before rounding. Exit code 1 means REVISE. Exit code 2 indicates an input or setup problem.
+The default PASS requires mean conviction of at least 3.8, mean recall of at least 0.70 and every reader's recall of at least 0.55. Scores are compared before rounding. Check whether the same readers reached both mean targets. For high conviction alone, ask how they restate the main point. For high recall alone, ask what shaped their response. A saved score alone cannot distinguish understanding from approval. This diagnostic leaves the verdict unchanged. Exit code 1 means REVISE. Exit code 2 indicates an input or setup problem.
 
 Read the weakest response. If readers missed the decision, move it forward. If they understood and disagreed, investigate the objection. Similar phrasing can hide disagreement. Stop after three rounds or earlier if the evidence runs out. Record unresolved concerns even if the scores pass.
 
-For a second draft, run `python scripts/score_document.py new.scores.json --compare old.scores.json`. Match each role once. Keep the decision, readers, language, model, anchors and thresholds fixed. Read the original reaction for each decline, even after a PASS. When recall rises but conviction falls, look for an unanswered objection before rewriting. Treat small changes as leads, without inferring an effect on real readers.
+For a second draft, run `python scripts/score_document.py new.scores.json --compare old.scores.json`. Match each role once. Keep the decision, readers, language, model, anchors and thresholds fixed. Read the original reaction for each decline, even after a PASS. When recall rises but conviction falls, check what changed in the response before rewriting. Treat small changes as leads, without inferring an effect on real readers.
 
 ## Slides and visuals
 

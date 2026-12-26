@@ -25,9 +25,19 @@ The scorer compares an intended point with four simulated responses for each ver
 python3 skills/punchline-first/scripts/score_document.py examples/compare-after.json --compare examples/compare-before.json
 ```
 
-Run this offline with Python 3.10+, **new file first**. This separate example uses two simulated readers. The revision passes. The editor moved from row 1 to row 2, gaining 0.15 in recall but losing a full point in conviction. Did a shorter proposal leave out the evidence the editor needed? Try your own two runs and read the objections behind any drop.
+Run this offline with Python 3.10+, **new file first**. This separate example uses two simulated readers. The revision passes. The editor moved from row 1 to row 2, gaining 0.15 in recall but losing a full point in conviction. Did a shorter proposal leave out the evidence the editor needed? Try your own two runs and read the reactions behind any drop.
 
 Use the same decision, reader roles, language, model and anchors. The script can verify only that both files have the same unique role labels after trimming. It recomputes both verdicts at today's thresholds. Declines are prompts to investigate. The exit code tracks the new verdict. Role labels stay off the console. Neither file is changed.
+
+## A pass that describes nobody
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/split.scores.json --review
+```
+
+The fictional pair averages 0.75 in recall and 4 in conviction. The draft passes, yet neither reader reaches both mean targets. Ask the first reader what shaped their response. Ask the second to restate the main point. Scores alone cannot tell you whether the scale measured agreement or understanding.
+
+The `Same reader` count compares each row with the two mean targets. The separate recall floor still applies to the overall verdict. These clues tell you which responses to read again. They cannot establish understanding or agreement.
 
 ## Install
 
@@ -39,7 +49,7 @@ You can also copy [skills/punchline-first](skills/punchline-first) into your age
 
 ## Reproduce the scores
 
-Use Python 3.10+ to review a saved run. Reader numbers follow input order. For `Lowest recall`, compare the takeaway with your intended point. For `Lowest conviction`, read that person's objection.
+Use Python 3.10+ to review a saved run. Reader numbers follow input order. For `Lowest recall`, compare the takeaway with your intended point. For `Lowest conviction`, read that person's response.
 
 ```sh
 python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.scores.json --review
