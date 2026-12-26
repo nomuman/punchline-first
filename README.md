@@ -19,6 +19,16 @@ The scorer compares an intended point with four simulated responses for each ver
 
 **Recall** is the cosine similarity between a reader's takeaway and the intended point. **Conviction** estimates where the reaction falls among five sets of example responses. A high score can still conceal a factual error or disagreement. Read the responses and check the sources before relying on the draft.
 
+## Did a passing revision lose a reader?
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/reactions-good.scores.json --compare examples/reactions-bad.scores.json
+```
+
+Run this offline with Python 3.10+. Reader 4 gained recall and conviction in the sample. Now try your own two saved runs, **new file first**. Each line shows the new row number, its old position and the change in both scores. A clearer takeaway can hide a stronger objection. Read the response before changing the text.
+
+Use the same decision, reader roles, language, model and anchors. The script can verify only that both files have the same unique role labels after trimming. It recomputes both verdicts at today's thresholds. Declines are prompts to investigate. The exit code tracks the new verdict. Role labels stay off the console. Neither file is changed.
+
 ## Install
 
 ```sh
