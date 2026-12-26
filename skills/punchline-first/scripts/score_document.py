@@ -146,16 +146,37 @@ def comparison(previous, current):
     print(f"Readers with a decline: {declines}" if declines else "No individual declines.")
 
 
-def display_score(value, limit):
+def display_score(value, *limits):
     short = format(value, ".6g")
-    return short if (float(short) < limit) == (value < limit) else str(value)
+    return short if all((float(short) < limit) == (value < limit) for limit in limits) else str(value)
+
+
+def joint_check(rows, thresholds):
+    """Ask if the two means describe the same readers. Leave the verdict unchanged."""
+    both = 0
+    recall_only, conviction_only = [], []
+    for number, row in enumerate(rows, 1):
+        recalled = row["recall"] >= thresholds["recall"]
+        convinced = row["conviction"] >= thresholds["conviction"]
+        if recalled and convinced:
+            both += 1
+        elif recalled:
+            recall_only.append(str(number))
+        elif convinced:
+            conviction_only.append(str(number))
+    print(f"Same reader meets both mean targets: {both}/{len(rows)}.")
+    if recall_only:
+        print(f"Recall only: {', '.join(recall_only)}. Which objection remains?")
+    if conviction_only:
+        print(f"Conviction only: {', '.join(conviction_only)}. What did they agree to?")
 
 
 def report(result, thresholds):
     rows = result["rows"]
     for number, row in enumerate(rows, 1):
-        recall = display_score(row["recall"], thresholds["minimum"])
-        print(f"Reader {number}: recall {recall} / conviction {row['conviction']:.6g}")
+        recall = display_score(row["recall"], thresholds["minimum"], thresholds["recall"])
+        conviction = display_score(row["conviction"], thresholds["conviction"])
+        print(f"Reader {number}: recall {recall} / conviction {conviction}")
     mean = display_score(result["mean_recall"], thresholds["recall"])
     minimum = display_score(result["min_recall"], thresholds["minimum"])
     conviction = display_score(result["mean_conviction"], thresholds["conviction"])
@@ -165,6 +186,7 @@ def report(result, thresholds):
         numbers = [str(i) for i, row in enumerate(rows, 1) if row[key] == lowest]
         label = "reader" if len(numbers) == 1 else "readers"
         print(f"Lowest {key}: {label} {', '.join(numbers)}. Check the {field} in the input.")
+    joint_check(rows, thresholds)
     for key, value, limit in missed(result, **thresholds):
         print(f"Below target: {key} {display_score(value, limit)} < {limit}")
     print("VERDICT:", "PASS" if result["pass"] else "REVISE")

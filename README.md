@@ -29,6 +29,16 @@ Run this offline with Python 3.10+, **new file first**. This separate example us
 
 Use the same decision, reader roles, language, model and anchors. The script can verify only that both files have the same unique role labels after trimming. It recomputes both verdicts at today's thresholds. Declines are prompts to investigate. The exit code tracks the new verdict. Role labels stay off the console. Neither file is changed.
 
+## A pass that describes nobody
+
+```sh
+python3 skills/punchline-first/scripts/score_document.py examples/split.scores.json --review
+```
+
+The fictional pair averages 0.75 in recall and 4 in conviction. The draft passes, yet neither reader reaches both mean targets. Ask the first reader what gives them pause. Ask the second what they think they agreed to.
+
+The `Same reader` count compares each row with the two mean targets. The separate recall floor still applies to the overall verdict. These clues tell you which responses to read again. They cannot establish understanding or agreement.
+
 ## Install
 
 ```sh

@@ -49,3 +49,31 @@ class CompareTest(unittest.TestCase):
             result = self.compare(old, [a])
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, "")
+
+    def test_a_pass_can_belong_to_no_single_reader(self):
+        a = dict(persona="private A", recall=0.90, conviction=3)
+        b = dict(persona="private B", recall=0.60, conviction=5)
+        result = self.compare([a, b], [b, a])
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Same reader meets both mean targets: 0/2", result.stdout)
+        self.assertIn("Recall only: 2", result.stdout)
+        self.assertIn("Conviction only: 1", result.stdout)
+        self.assertIn("What did they agree to?", result.stdout)
+        self.assertIn("VERDICT: PASS", result.stdout)
+        # Change the diagnostic targets, keeping the separate minimum test.
+        result = self.compare([a, b], [b, a], "--pass-recall", "0.6",
+                              "--pass-conviction", "3", "--pass-min-recall", "0.7")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Same reader meets both mean targets: 2/2", result.stdout)
+        self.assertNotIn("only:", result.stdout)
+
+    def test_joint_check_uses_unrounded_values_and_ignores_other_rows(self):
+        a = dict(persona="private A", recall=0.6999999999, conviction=3.8)
+        b = dict(persona="private B", recall=0.7, conviction=3.7999999999)
+        c = dict(persona="private C", recall=0.25, conviction=1)
+        d = dict(persona="private D", recall=0.7, conviction=3.8)
+        result = self.compare([a, b, c, d], [a, b, c, d])
+        self.assertIn("Same reader meets both mean targets: 1/4", result.stdout)
+        self.assertIn("Conviction only: 1.", result.stdout)
+        self.assertIn("Recall only: 2.", result.stdout)
+        self.assertNotIn("0.7 / conviction 3.8\nReader 3:", result.stdout)
