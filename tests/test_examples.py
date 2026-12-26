@@ -20,6 +20,15 @@ class TestAnchors(unittest.TestCase):
 
 
 class TestExamples(unittest.TestCase):
+    def test_reader_page_has_its_own_font(self):
+        import base64
+        page = (Path(ROOT) / "examples/readers.html").read_text(encoding="utf-8")
+        self.assertIn("font-src data:;", page)
+        self.assertIn('font-family:"LINE Seed JP"', page)
+        data = page.split("data:font/woff2;base64,", 1)[1].split(")", 1)[0]
+        self.assertEqual(base64.b64decode(data, validate=True)[:4], b"wOF2")
+        self.assertIn("© LY Corporation", page)
+
     def test_reader_comparison_matches_the_supplied_examples(self):
         folder = Path(ROOT) / "examples"
         markup = (folder / "readers.html").read_text(encoding="utf-8")
